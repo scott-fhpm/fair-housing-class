@@ -30,6 +30,7 @@
   .say .no { border-top:5px solid var(--bad); } .say .yes { border-top:5px solid var(--ok); }
   .btn { background:var(--navy); color:#fff; border:0; border-radius:8px; padding:12px 22px; font-size:18px; cursor:pointer; }
   .btn.alt { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  a.btn { display:inline-block; text-decoration:none; }
   .btn:disabled { background:#9aa3af; cursor:not-allowed; }
   .q { border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin:16px 0; }
   .q p { margin:0 0 8px; font-weight:600; }
@@ -44,6 +45,10 @@
   .novideo { font-size:15px; color:#5b6573; background:var(--soft); padding:8px 12px; border-radius:8px; margin-bottom:10px; }
   .small { font-size:14px; color:#5b6573; }
   footer { max-width:1180px; margin:0 auto 30px; padding:0 16px; font-size:13px; color:#5b6573; }
+  /* completion record */
+  .record { border:2px solid var(--navy); border-radius:10px; padding:16px 20px; margin:0 0 24px; }
+  .record h3 { margin-top:0; }
+  .record textarea { display:block; width:100%; height:150px; margin:12px 0; padding:10px 12px; font:16px/1.5 "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:8px; resize:vertical; }
   /* certificate */
   .cert { border:10px double var(--navy); padding:40px 50px; text-align:center; background:#fff; }
   .cert img { height:90px; }
@@ -438,7 +443,7 @@ function start(m){
    <li>You need <b>80% or better</b> (4 out of 5) to pass each quiz.</li>
    <li>If you do not pass, read the chapter again and retake the quiz.</li>
    <li>Then you take the <b>final test</b> (${FINAL.length} questions). You need 80% or better (${Math.ceil(FINAL.length*PASS)} right).</li>
-   <li>When you pass, you print your certificate, sign it and give it to Scott.</li>
+   <li>When you pass, you email your completion record to Scott. Then you print your certificate, sign it and give it to Scott.</li>
   </ul>
   <p>Plan on about 60 to 90 minutes. Your progress is saved on this computer, so use the same computer and browser if you take a break.</p>
   <p><b>Type your full name the way it should print on your certificate:</b></p>
@@ -526,13 +531,36 @@ function finalView(m){
   if(!allPassed()) return go({type:"lesson",i:S.ch.findIndex(c=>!c.pass)});
   quiz(m, FINAL, "Final Test", null);
 }
+/* ---------- completion record: opens an email on the student's own computer. This page sends nothing by itself. ---------- */
+const RECORD_EMAIL = ""; // This page is public. Leave blank and the student fills in the "To" line.
+function recordText(ds){ return ["Class: "+CLASS_NAME, "Name: "+S.name, "Final test score: "+pct(S.fin.score), "Completion date: "+ds].join("\n"); }
+function recordLink(ds){
+  const subject = CLASS_NAME+" completed: "+S.name;
+  return "mailto:"+RECORD_EMAIL+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(recordText(ds).replace(/\n/g,"\r\n")+"\r\n");
+}
+async function copyRecord(){
+  const t=$("rec"); let ok=false;
+  try{ await navigator.clipboard.writeText(t.value); ok=true; }
+  catch(e){ t.focus(); t.select(); try{ ok=document.execCommand("copy"); }catch(e2){} }
+  $("recmsg").textContent = ok ? "Copied. Paste it into a new email or message to Scott and send it." : "Copy did not work. Select the text in the box, copy it, and send it to Scott.";
+}
 function cert(m){
   if(!S.fin.pass) return go({type:"final"});
   const d = new Date(S.fin.date||Date.now());
   const ds = d.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
   let rows = CHAPTERS.map((c,i)=>`<tr><td>Chapter ${i+1}: ${esc(c.title)}</td><td>${pct(S.ch[i].score)}</td><td>${S.ch[i].tries}</td></tr>`).join("");
   rows += `<tr><th>Final Test (${FINAL.length} questions)</th><th>${pct(S.fin.score)}</th><th>${S.fin.tries}</th></tr>`;
-  m.innerHTML = `<p class="noprint"><button class="btn" onclick="window.print()">Print my certificate</button>
+  m.innerHTML = `<div class="record noprint">
+    <h3>Step 1: Email your completion record to Scott</h3>
+    <p>This button opens an email that is already filled in. ${RECORD_EMAIL?"":"Put Scott's email address on the To line. "}<b>Scott does not get it until you press Send.</b></p>
+    <p><a class="btn" id="recmail" href="${esc(recordLink(ds))}">Email my completion record</a></p>
+    <p style="margin-bottom:0"><b>No email opened?</b> Copy this text and send it to Scott${RECORD_EMAIL?" at "+esc(RECORD_EMAIL):""}.</p>
+    <textarea id="rec" readonly aria-label="Completion record">${esc(recordText(ds))}</textarea>
+    <button class="btn alt" onclick="copyRecord()">Copy the text</button>
+    <span class="small" id="recmsg" role="status" style="margin-left:12px"></span>
+  </div>
+  <h3 class="noprint">Step 2: Print your certificate</h3>
+  <p class="noprint"><button class="btn" onclick="window.print()">Print my certificate</button>
     <span class="small" style="margin-left:12px">Print it, sign it, and give it to Scott for your employee file.</span></p>
   <div class="cert">
     <img src="${document.querySelector('header.top img').src}" alt="">
