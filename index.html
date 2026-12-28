@@ -532,7 +532,7 @@ function finalView(m){
   quiz(m, FINAL, "Final Test", null);
 }
 /* ---------- completion record: opens an email on the student's own computer. This page sends nothing by itself. ---------- */
-const RECORD_EMAIL = ""; // This page is public. Leave blank and the student fills in the "To" line.
+const RECORD_EMAIL = "Scott@freedomhousepm.com"; // This page is public. If this is blank, the student fills in the "To" line.
 function recordText(ds){ return ["Class: "+CLASS_NAME, "Name: "+S.name, "Final test score: "+pct(S.fin.score), "Completion date: "+ds].join("\n"); }
 function recordLink(ds){
   const subject = CLASS_NAME+" completed: "+S.name;
